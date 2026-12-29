@@ -1,0 +1,32 @@
+name: Build Clingo Termux
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: termux/termux-docker:aarch64
+    steps:
+      - name: Install deps
+        run: |
+          pkg update -y
+          pkg install -y git cmake ninja clang bison re2c
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCLINGO_BUILD_APPS=ON \
+            -DCLINGO_BUILD_SHARED=OFF \
+            -DCLINGO_BUILD_WITH_PYTHON=OFF \
+            -DCLINGO_BUILD_WITH_LUA=OFF
+          cmake --build build -j$(nproc)
+          strip build/bin/clingo
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: clingo-termux-aarch64
+          path: build/bin/clingo
