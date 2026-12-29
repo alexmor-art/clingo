@@ -8,6 +8,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Patch canonicalize_file_name for Android Bionic
+        run: |
+          sed -i 's/canonicalize_file_name(\([^)]*\))/realpath(\1, nullptr)/g' libgringo/src/input/nongroundparser.cc
       - name: Install host tools
         run: |
           sudo apt-get update
