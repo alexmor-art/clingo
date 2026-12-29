@@ -1,32 +1,32 @@
-name: Build Clingo Termux
+name: Build Clingo Android ARM64
 on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: ubuntu-24.04-arm
-    container:
-      image: termux/termux-docker:aarch64
+    runs-on: ubuntu-latest
     steps:
-      - name: Install deps
-        run: |
-          pkg update -y
-          pkg install -y git cmake ninja clang bison re2c
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Build
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build bison re2c
+      - name: Configure and build with Android NDK
         run: |
           cmake -S . -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DANDROID_STL=c++_static \
             -DCMAKE_BUILD_TYPE=Release \
             -DCLINGO_BUILD_APPS=ON \
             -DCLINGO_BUILD_SHARED=OFF \
             -DCLINGO_BUILD_WITH_PYTHON=OFF \
             -DCLINGO_BUILD_WITH_LUA=OFF
           cmake --build build -j$(nproc)
-          strip build/bin/clingo
-      - name: Upload
-        uses: actions/upload-artifact@v4
+          "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" build/bin/clingo
+      - uses: actions/upload-artifact@v4
         with:
-          name: clingo-termux-aarch64
+          name: clingo-android-arm64
           path: build/bin/clingo
